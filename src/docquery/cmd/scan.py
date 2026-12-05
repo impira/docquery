@@ -3,7 +3,7 @@ import pathlib
 
 from .. import pipeline
 from ..config import get_logger
-from ..document import UnsupportedDocument, load_document
+from ..document import UnsupportedDocument, _is_http_url, load_document
 from ..ocr_reader import OCR_MAPPING
 from ..transformers_patch import PIPELINE_DEFAULTS
 
@@ -51,7 +51,7 @@ def build_parser(subparsers, parent_parser):
 
 def main(args):
     paths = []
-    if pathlib.Path(args.path).is_dir():
+    if not _is_http_url(args.path) and pathlib.Path(args.path).is_dir():
         for root, dirs, files in os.walk(args.path):
             for fname in files:
                 if (pathlib.Path(root) / fname).is_dir():
