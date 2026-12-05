@@ -13,6 +13,10 @@ from .ocr_reader import NoOCRReaderFound, OCRReader, get_ocr_reader
 from .web import get_webdriver
 
 
+def _is_http_url(path: str) -> bool:
+    return path.startswith(("http://", "https://"))
+
+
 class UnsupportedDocument(Exception):
     def __init__(self, e):
         self.e = e
@@ -183,7 +187,7 @@ class ImageDocument(Document):
 
 class WebDocument(Document):
     def __init__(self, url, **kwargs):
-        if not (url.startswith("http://") or url.startswith("https://")):
+        if not _is_http_url(url):
             url = "file://" + url
         self.url = url
 
@@ -238,7 +242,7 @@ class WebDocument(Document):
 def load_document(fpath: str, ocr_reader: Optional[Union[str, OCRReader]] = None, use_embedded_text=True):
     base_path = os.path.basename(fpath).split("?")[0].strip()
     doc_type = mimetypes.guess_type(base_path)[0]
-    if fpath.startswith("http://") or fpath.startswith("https://"):
+    if _is_http_url(fpath):
         resp = requests.get(fpath, allow_redirects=True, stream=True)
         if not resp.ok:
             raise UnsupportedDocument(f"Failed to download: {resp.content}")
