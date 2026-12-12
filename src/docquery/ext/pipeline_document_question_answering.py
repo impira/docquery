@@ -2,6 +2,7 @@
 # huggingface/transformers repository:
 # https://github.com/huggingface/transformers/pull/18414
 import re
+from itertools import tee, zip_longest
 from typing import List, Optional, Tuple, Union
 
 import numpy as np
@@ -250,7 +251,10 @@ class DocumentQuestionAnsweringPipeline(ChunkPipeline):
         if doc_stride is None:
             doc_stride = min(max_seq_len // 2, 256)
 
-        for page_idx, (image, word_boxes) in enumerate(input["pages"]):
+        pages, following_pages = tee(input["pages"])
+        next(following_pages, None)
+        for page_idx, ((image, word_boxes), following_page) in enumerate(zip_longest(pages, following_pages)):
+            last_page = following_page is None
             image_features = {}
             if image is not None:
                 image = load_image(image)
@@ -306,6 +310,7 @@ class DocumentQuestionAnsweringPipeline(ChunkPipeline):
                     "word_ids": None,
                     "words": None,
                     "page": None,
+                    "is_last": last_page,
                     "output_attentions": True,
                 }
             else:
@@ -384,6 +389,7 @@ class DocumentQuestionAnsweringPipeline(ChunkPipeline):
                         "word_ids": encoding.word_ids(span_idx),
                         "words": words,
                         "page": page_idx,
+                        "is_last": last_page and span_idx == num_spans - 1,
                     }
 
     def _forward(self, model_inputs):
@@ -391,6 +397,7 @@ class DocumentQuestionAnsweringPipeline(ChunkPipeline):
         word_ids = model_inputs.pop("word_ids", None)
         words = model_inputs.pop("words", None)
         page = model_inputs.pop("page", None)
+        is_last = model_inputs.pop("is_last")
 
         if "overflow_to_sample_mapping" in model_inputs:
             model_inputs.pop("overflow_to_sample_mapping")
@@ -400,11 +407,13 @@ class DocumentQuestionAnsweringPipeline(ChunkPipeline):
         else:
             model_outputs = self.model(**model_inputs)
 
+        model_outputs = dict(model_outputs)
         model_outputs["p_mask"] = p_mask
         model_outputs["word_ids"] = word_ids
         model_outputs["words"] = words
         model_outputs["page"] = page
         model_outputs["attention_mask"] = model_inputs.get("attention_mask", None)
+        model_outputs["is_last"] = is_last
         return model_outputs
 
     def postprocess(self, model_outputs, top_k=1, **kwargs):
@@ -417,7 +426,7 @@ class DocumentQuestionAnsweringPipeline(ChunkPipeline):
         return answers
 
     def postprocess_encoder_decoder_single(self, model_outputs, **kwargs):
-        sequence = self.tokenizer.batch_decode(model_outputs.sequences)[0]
+        sequence = self.tokenizer.batch_decode(model_outputs["sequences"])[0]
 
         # TODO: A lot of this logic is specific to Donut and should probably be handled in the tokenizer
         # (see https://github.com/huggingface/transformers/pull/18414/files#r961747408 for more context).
