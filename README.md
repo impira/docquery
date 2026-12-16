@@ -92,7 +92,7 @@ DocQuery is intended to have a small install footprint and be simple to work wit
 If you'd like to test `docquery` with [Donut](https://arxiv.org/abs/2111.15664), you must install the required extras:
 
 ```bash
-pip install docquery[donut]
+pip install "docquery[donut]"
 ```
 
 You can then run
