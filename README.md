@@ -54,6 +54,8 @@ DocQuery can also be used as a library. It contains two basic abstractions: (1) 
 that makes it simple to ask questions of documents and (2) a `Document` abstraction that can parse various types of documents
 to feed into the pipeline.
 
+To import the `Document` class directly, use `from docquery.document import Document`.
+
 ```python
 >>> from docquery import document, pipeline
 >>> p = pipeline('document-question-answering')
