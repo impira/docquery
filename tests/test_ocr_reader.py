@@ -1,7 +1,9 @@
 from unittest.mock import patch
 
 import pytest
+from PIL import Image
 
+from docquery.document import load_document
 from docquery.ocr_reader import DummyOCRReader, EasyOCRReader, NoOCRReaderFound, TesseractReader, get_ocr_reader
 
 
@@ -109,3 +111,17 @@ def test_ocr_reader_are_singletons():
     reader_c = DummyOCRReader()
     assert reader_a is reader_b
     assert reader_a is reader_c
+
+
+def test_load_document_accepts_an_ocr_reader(tmp_path):
+    path = tmp_path / "document.png"
+    Image.new("RGB", (16, 8)).save(path)
+    reader = DummyOCRReader()
+
+    document = load_document(str(path), ocr_reader=reader)
+    with document.b:
+        assert document.ocr_reader is reader
+        assert document.preview[0].size == (16, 8)
+
+    with pytest.raises(ValueError, match="ocr_reader"):
+        load_document(str(path), ocr_reader=object())

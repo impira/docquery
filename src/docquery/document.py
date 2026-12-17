@@ -6,8 +6,8 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 
 import requests
 from PIL import Image, UnidentifiedImageError
-from pydantic import validate_arguments
 
+from ._pydantic import validate_arguments
 from .ext.functools import cached_property
 from .ocr_reader import NoOCRReaderFound, OCRReader, get_ocr_reader
 from .web import get_webdriver
