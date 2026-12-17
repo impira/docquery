@@ -1,6 +1,6 @@
 import logging
 
-from pydantic import validate_arguments
+from ._pydantic import validate_arguments
 
 
 @validate_arguments
